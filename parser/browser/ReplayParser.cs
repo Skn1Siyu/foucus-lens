@@ -153,7 +153,7 @@ public static async Task<string> Parse(byte[] input, string fileName, string sou
     stream.Position = 0;
     var hash = sourceHash;
     var metadata = new {
-        schemaVersion = 1, parserVersion = "demofile-net-0.44.1+deadlock-review.6", rulesVersion = 1,
+        schemaVersion = 1, parserVersion = "demofile-net-0.44.1+deadlock-review.7", rulesVersion = 1,
         source = new { fileName = Path.GetFileName(fileName), bytes = stream.Length, sha256 = hash },
         matchId = rules?.MatchID.Value.ToString(), build = demo.FileHeader?.BuildNum,
         protocol = demo.FileHeader?.NetworkProtocol, map = demo.FileHeader?.MapName, mapVersion = $"build-{demo.FileHeader?.BuildNum}",

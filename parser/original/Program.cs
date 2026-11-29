@@ -165,7 +165,7 @@ try {
     stream.Position = 0;
     var hash = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
     var metadata = new {
-        schemaVersion = 1, parserVersion = "demofile-net-0.44.1+deadlock-review.6", rulesVersion = 1,
+        schemaVersion = 1, parserVersion = "demofile-net-0.44.1+deadlock-review.7", rulesVersion = 1,
         source = new { fileName = Path.GetFileName(path), bytes = stream.Length, sha256 = hash },
         matchId = rules?.MatchID.Value.ToString(), build = demo.FileHeader?.BuildNum,
         protocol = demo.FileHeader?.NetworkProtocol, map = demo.FileHeader?.MapName, mapVersion = $"build-{demo.FileHeader?.BuildNum}",

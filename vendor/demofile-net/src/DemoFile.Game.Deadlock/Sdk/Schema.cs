@@ -68313,6 +68313,9 @@ internal sealed partial class DeadlockDecoderSet : DecoderSet
             };
             return true;
         }
+        // Event props share the breakable prop fields. Decode each class with its own send table.
+        case "CCitadel_BreakableProp_ParadeFloatBox":
+        case "CPropParadeFloat":
         case "CCitadel_BreakableProp":
         {
             var innerDecoder = GetDecoder<CCitadel_BreakableProp>(new SerializerKey(className, 0));
@@ -69297,6 +69300,7 @@ internal sealed partial class DeadlockDecoderSet : DecoderSet
             };
             return true;
         }
+        case "CCitadel_Pickup_Turkey":
         case "CCitadel_Pickup":
         {
             var innerDecoder = GetDecoder<CCitadel_Pickup>(new SerializerKey(className, 0));
@@ -69357,6 +69361,8 @@ internal sealed partial class DeadlockDecoderSet : DecoderSet
             };
             return true;
         }
+        // Soul bags use the same fields as gold pickups, including m_iGoldReward.
+        case "CCitadel_Pickup_SoulBag":
         case "CCitadel_Pickup_Gold":
         {
             var innerDecoder = GetDecoder<CCitadel_Pickup_Gold>(new SerializerKey(className, 0));
@@ -79090,6 +79096,8 @@ internal static class DeadlockEntityFactories
         {"CCitadel_BaseProp_MidStairs", (context, decoder) => new CCitadel_BaseProp_MidStairs(context, decoder)},
         {"CCitadel_Bounce_Pad", (context, decoder) => new CCitadel_Bounce_Pad(context, decoder)},
         {"CCitadel_BreakableProp", (context, decoder) => new CCitadel_BreakableProp(context, decoder)},
+        {"CCitadel_BreakableProp_ParadeFloatBox", (context, decoder) => new CCitadel_BreakableProp(context, decoder)},
+        {"CPropParadeFloat", (context, decoder) => new CCitadel_BreakableProp(context, decoder)},
         {"CCitadel_BreakableProp_Hideout", (context, decoder) => new CCitadel_BreakableProp_Hideout(context, decoder)},
         {"CCitadel_BreakableProp_PunchableTroll", (context, decoder) => new CCitadel_BreakableProp_PunchableTroll(context, decoder)},
         {"CCitadel_CatAnimating", (context, decoder) => new CCitadel_CatAnimating(context, decoder)},
@@ -79182,6 +79190,8 @@ internal static class DeadlockEntityFactories
         {"CCitadel_Pickup_Item", (context, decoder) => new CCitadel_Pickup_Item(context, decoder)},
         {"CCitadel_Pickup_Modifier", (context, decoder) => new CCitadel_Pickup_Modifier(context, decoder)},
         {"CCitadel_Pickup_NecroDeath", (context, decoder) => new CCitadel_Pickup_NecroDeath(context, decoder)},
+        {"CCitadel_Pickup_SoulBag", (context, decoder) => new CCitadel_Pickup_Gold(context, decoder)},
+        {"CCitadel_Pickup_Turkey", (context, decoder) => new CCitadel_Pickup(context, decoder)},
         {"CCitadel_PickupItemSpawner", (context, decoder) => new CCitadel_PickupItemSpawner(context, decoder)},
         {"CCitadel_PickupSpawner", (context, decoder) => new CCitadel_PickupSpawner(context, decoder)},
         {"CCitadel_Priest_SlideTrap", (context, decoder) => new CCitadel_Priest_SlideTrap(context, decoder)},

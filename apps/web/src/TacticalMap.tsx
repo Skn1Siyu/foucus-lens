@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Application,Container,Graphics,Text,Sprite,Texture} from 'pixi.js';
 import type {Entity,Frame,GameEvent,Player,PlayerState} from './types';
 import {mapTextures} from './mapBackground';
-import {tacticalTextures} from './mapAssets';
+import {portraitTextures,tacticalTextures} from './mapAssets';
 import {mapRect,laneCurves,mapTeamColor,playerLabel,entityVisible,resourceIcon,playerDisplayScale,buffColor} from '../../../core/map.mjs';
 import features from '../../../assets/tactical/map-features.json';
 import entityTypes from '../../../assets/tactical/entity-types.json';
@@ -15,6 +15,7 @@ import type {DrawingSurface,MapTransform} from './MapDrawing';
 export const heroName=(id:number)=>(heroes as Record<string,{name:string}>)[id]?.name||`英雄 ${id}`;
 const categoryColors:Record<string,number>={boss:0xf5cd72,reward:0x9ce9d1,urn:0xb9e9df,rift:0x9cdfe6,neutral:0xb3c5b7,vending:0xe4d8b5,buff:0xe1b9ef,breakable:0x9fb8a9,pickup:0xddce8e};
 type Props={matchKey:string;events:GameEvent[];players:PlayerState[];roster:Player[];entities:Entity[];frames:Frame[];time:number;bounds:{min:number[];max:number[]};build:number;selected:string;onSelect:(id:string)=>void;layers:string[];trail:boolean;height:string;follow:boolean};
+const mapHeroIds=({roster,players}:Pick<Props,'roster'|'players'>)=>new Set([...roster,...players].map(p=>p.heroId));
 
 export default function TacticalMap(props:Props) {
  const [background,setBackground]=useState(props.build===10932?'surface':'none');
@@ -22,9 +23,11 @@ export default function TacticalMap(props:Props) {
  const [error,setError]=useState(''),[zoom,setZoom]=useState(1),[ready,setReady]=useState(false);
  const host=useRef<HTMLDivElement>(null),camera=useRef({x:0,y:0,scale:1});
  const drawing=useRef<DrawingSurface>({canvas:null,revision:0}),transform=useRef<MapTransform>({x:0,y:0,size:0,scale:1});
+ const loadMissingPortraits=useRef<((ids:Set<number>)=>void)|null>(null);
  const current=useRef({...props,background,showIds,showLanes,showShops});
  current.current={...props,background,showIds,showLanes,showShops};
  useEffect(()=>{setBackground(props.build===10932?'surface':'none');camera.current={x:0,y:0,scale:1};setZoom(1);},[props.build]);
+ useEffect(()=>{loadMissingPortraits.current?.(mapHeroIds(props));},[props.roster,props.players]);
  useEffect(()=>{
   let gone=false,cleanup=()=>{};const app=new Application();
   (async()=>{
@@ -34,11 +37,30 @@ export default function TacticalMap(props:Props) {
    const world=new Container(),mapLayer=new Container(),grid=new Graphics(),lanes=new Graphics(),resources=new Container(),traces=new Graphics(),drawingSprite=new Sprite(),labels=new Container(),playerLayer=new Container();
    // All labels stay below all portraits; selection reorders only the final player layer.
    world.addChild(mapLayer,grid,lanes,resources,traces,drawingSprite,labels,playerLayer);app.stage.addChild(world);
-   const [backgrounds,assets]=await Promise.all([mapTextures(),tacticalTextures()]);
+   const initialHeroIds=mapHeroIds(current.current);
+   const [backgrounds,assets]=await Promise.all([mapTextures().catch((error:unknown)=>({error})),tacticalTextures(initialHeroIds)]);
+   if('error' in backgrounds){
+    app.destroy(true,{children:true});Object.values(assets.textures).forEach(t=>t.destroy(true));
+    throw backgrounds.error;
+   }
    let drawingTexture:Texture|null=null,drawingRevision=-1;
    const dispose=()=>{drawingTexture?.destroy(true);app.destroy(true,{children:true});backgrounds.forEach(t=>t.destroy(true));Object.values(assets.textures).forEach(t=>t.destroy(true));};
    if(gone){dispose();return;}backgrounds.forEach(t=>mapLayer.addChild(new Sprite(t)));
-   if(assets.failed.length)setError(`部分内置图标加载失败（${assets.failed.length}）；已使用替代标记`);setReady(true);
+   const showAssetError=()=>setError(`部分内置图标加载失败（${assets.failed.length}）；已使用替代标记`);
+   if(assets.failed.length)showAssetError();setReady(true);
+   const requestedPortraits=new Set([...initialHeroIds].map(id=>`hero:${id}`));
+   for(const key of [...Object.keys(assets.textures),...assets.failed])if(key.startsWith('hero:'))requestedPortraits.add(key);
+   loadMissingPortraits.current=ids=>{
+    const missing=[...ids].filter(id=>!requestedPortraits.has(`hero:${id}`));
+    if(!missing.length)return;
+    for(const id of missing)requestedPortraits.add(`hero:${id}`);
+    void portraitTextures(missing).then(result=>{
+     if(gone){Object.values(result.textures).forEach(t=>t.destroy(true));return;}
+     Object.assign(assets.textures,result.textures);
+     if(result.failed.length){assets.failed.push(...result.failed);showAssetError();}
+    });
+   };
+   loadMissingPortraits.current(mapHeroIds(current.current));
    const playerNodes=new Map<string,{node:Container;base:Graphics;portrait:Sprite;status:Graphics;fallback:Text;label:Text}>(),resourceNodes=new Map<string,Sprite>();
    const curves=features.lanes.map(lane=>({color:lane.color,segments:laneCurves(lane)}));
    let drag:{x:number;y:number;cx:number;cy:number}|null=null,moved=false;
@@ -95,7 +117,12 @@ export default function TacticalMap(props:Props) {
    });
    cleanup=()=>{app.canvas.removeEventListener('pointerdown',down);app.canvas.removeEventListener('pointermove',move);app.canvas.removeEventListener('pointerup',up);app.canvas.removeEventListener('pointercancel',cancel);app.canvas.removeEventListener('wheel',wheel);dispose();};
   })().catch(e=>{if(!gone)setError(`地图渲染失败：${e.message}`);});
-  return()=>{gone=true;cleanup();};
+  return()=>{gone=true;loadMissingPortraits.current=null;cleanup();};
  },[]);
- return <><div className="map-shell"><div className="map-host" ref={host} data-testid="tactical-map" data-ready={ready}/>{error&&<p className="map-error" role="alert">{error}</p>}<MapDrawing key={props.matchKey} surface={drawing} transform={transform} ready={ready}/><KillFeed events={props.events} roster={props.roster} time={props.time}/><div className="map-stamp">TACTICAL REPLAY <span>↑ +Y · {background==='none'?'坐标网格':'游戏小地图参考底图'}</span></div><div className="map-controls"><label>底图 <select aria-label="地图底图" value={background} onChange={e=>setBackground(e.target.value)}><option value="surface">地表</option><option value="tunnels">中层隧道</option><option value="rat">底层隧道</option><option value="none">仅坐标网格</option></select></label><button onClick={()=>{camera.current={x:0,y:0,scale:1};setZoom(1);}}>重置视角</button><span>{zoom.toFixed(1)}× · 拖动 / 滚轮缩放</span></div>{background!=='none'&&<div className="map-attribution">Valve · Deadlock API / 参考底图 · 版本待核对</div>}</div><div className="map-display-controls"><label><input type="checkbox" checked={showIds} onChange={e=>setShowIds(e.target.checked)}/>显示玩家 ID</label><label><input type="checkbox" checked={showLanes} onChange={e=>setShowLanes(e.target.checked)}/>显示三路线条</label><label title="参考地图中的固定商店位置，不表示可购买状态"><input type="checkbox" checked={showShops} onChange={e=>setShowShops(e.target.checked)}/>商店参考点</label></div></>;
+ return <><div className="map-shell"><div className="map-host" ref={host} data-testid="tactical-map" data-ready={ready}/>
+  {error&&<div className="map-error" role="alert">
+   <span>{error}</span>
+   <button type="button" onClick={()=>setError('')} onKeyDown={e=>{if(e.code==='Space')e.stopPropagation();}} aria-label="关闭地图提示">关闭</button>
+  </div>}
+  <MapDrawing key={props.matchKey} surface={drawing} transform={transform} ready={ready}/><KillFeed events={props.events} roster={props.roster} time={props.time}/><div className="map-stamp">TACTICAL REPLAY <span>↑ +Y · {background==='none'?'坐标网格':'游戏小地图参考底图'}</span></div><div className="map-controls"><label>底图 <select aria-label="地图底图" value={background} onChange={e=>setBackground(e.target.value)}><option value="surface">地表</option><option value="tunnels">中层隧道</option><option value="rat">底层隧道</option><option value="none">仅坐标网格</option></select></label><button onClick={()=>{camera.current={x:0,y:0,scale:1};setZoom(1);}}>重置视角</button><span>{zoom.toFixed(1)}× · 拖动 / 滚轮缩放</span></div>{background!=='none'&&<div className="map-attribution">Valve · Deadlock API / 参考底图 · 版本待核对</div>}</div><div className="map-display-controls"><label><input type="checkbox" checked={showIds} onChange={e=>setShowIds(e.target.checked)}/>显示玩家 ID</label><label><input type="checkbox" checked={showLanes} onChange={e=>setShowLanes(e.target.checked)}/>显示三路线条</label><label title="参考地图中的固定商店位置，不表示可购买状态"><input type="checkbox" checked={showShops} onChange={e=>setShowShops(e.target.checked)}/>商店参考点</label></div></>;
 }

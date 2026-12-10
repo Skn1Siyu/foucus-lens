@@ -10,7 +10,7 @@
 
 ## 使用方法
 
-1. 在 Deadlock 的对局历史里下载录像，找到本地 `.dem` 文件。已有 Focus Lens 桌面版导出的 `.dlreview` 工程也可以直接打开。
+1. 在 Deadlock 的对局历史里下载录像，或在网页版点「获取录像直链」，输入数字对局 ID 后点「查询直链」。从 Valve 下载后先解压得到 `.dem`。已有 Focus Lens 桌面版导出的 `.dlreview` 工程也可以直接打开。
 2. 打开[网页版][web]，点击「导入 .dem / .dlreview」，选择文件并等待解析。
 3. 拖动时间轴、点击关键事件，或从「交火与团战」选择片段，跳到想复盘的时刻。
 
@@ -19,18 +19,25 @@
 - **走位与资源**：缩放战术地图，观察双方移动路线和地图资源，也可以用画板标记站位。
 - **团战与经济**：查看参战玩家的伤害、承伤和治疗，按经济差变化排序，优先复盘影响大的片段。
 - **阵容与状态**：查看双方英雄、装备，以及录像中可读到的技能等级、冷却和充能。
+- **游戏内聊天**：在「聊天」按频道或队伍筛选消息，搜索内容或发言人，点击消息跳到对应时刻。旧工程需要重新导入原始 `.dem` 才能补充聊天记录。
 
-在「笔记」中添加书签，点击右上角「导出工程」即可保存对局和笔记。下次可导入 `.dlreview` 继续复盘；分享时可在「质量」标签页选择「匿名工程」。
+在「笔记」中添加书签，点击右上角「导出工程」即可保存对局和笔记。下次可导入 `.dlreview` 继续复盘。分享时可在「质量」标签页选择「匿名工程」，导出时会清除玩家标识、笔记文本和游戏内聊天。
+
+## 在网页查询 Valve 录像直链
+
+点击「查询直链」时，浏览器只向社区接口 `deadlock-api.com` 提交公开对局 ID。链接通过校验后，可复制地址或通过浏览器直接从 Valve 下载。本站服务器不代理下载，查询不需要 Steam 登录，录像和工程也不上传。
+
+Valve 下载地址使用 HTTP。浏览器如提示「不安全下载」，可选择保留。`.dem.bz2` 多为 Zstandard 或 bzip2 压缩，Windows 可用 7-Zip 或 NanaZip，macOS 可用 Keka，或用 `zstd -d` 解压 Zstandard 文件。解压出 `.dem` 后点击「导入录像」。
 
 ## 用 Windows 桌面版下载 Demo
 
-网页版只打开本地文件。想按对局 ID 找录像，请到 [GitHub Releases][releases] 下载 Windows x64 的 `setup.exe`，或下载免安装 ZIP 并**完整解压**后运行 `Deadlock Review.exe`。GitHub 自动生成的 Source code 是网页版源码，不是桌面应用。
+需要自动下载和解压，或使用 Steam 直连时，可到 [GitHub Releases][releases] 下载 Windows x64 的 `setup.exe`，或下载免安装 ZIP 并**完整解压**后运行 `Deadlock Review.exe`。
 
 1. 在桌面版点「下载录像」，输入数字对局 ID，选「社区 API」→「下载并解析」。此方式无需 Steam 登录，先向社区服务查询地址，再从 Valve 录像服务器取文件。
 2. 若社区没有收录地址，可切换「Steam 直连（实验）」。先退出正在运行的 Steam 游戏，用有 Deadlock 权限的账号在 Steam 手机端扫码确认，等到「已连接 Deadlock GC」再下载。应用不接收密码；断开或退出后需重新授权。
 3. 下载完成后桌面版会在本机解压并打开对局。原始 `.dem` 在本机应用数据的 `matches/downloads` 中；也可以点「导出工程」，把 `.dlreview` 导入网页版继续复盘。
 
-这两种方式都无法恢复 Valve 已删除的录像。刚结束的对局可以稍后重试；若已有本地录像，直接导入即可。Focus Lens 的网页服务器不代理下载，也不接收录像或 Steam 凭据。
+Valve 已删除的录像无法恢复。刚结束的对局可以稍后重试，已有本地录像可直接导入。
 
 ## 游戏更新后，地图、图标或解析数据不对怎么办？
 
@@ -45,6 +52,8 @@
 | `.dem` 解析失败，或 CD、事件、经济等字段异常 | 对照对应游戏 Build 和上游 [demofile-net](https://github.com/saul/demofile-net)，检查 `vendor/demofile-net` 的 Deadlock 协议、实体和解码器，再看 `parser/browser/ReplayParser.cs` 的字段读取、`core/analysis.mjs` 的统计。保留本项目已有的解码修正。 | 对新旧录像核对玩家数、帧/事件数、解码错误和几个已知时刻；解析结果语义变化时更新 `parserVersion`，并在发行说明标明适用 Build 与是否需要重导。 |
 
 纯素材变更：`npm ci` → `npm test` → `npm run build`。如修改了 C# 或协议，先安装 .NET 10 SDK 与 `wasm-tools`，在 `npm ci` 后运行 `npm run build:parser`，再测试和构建；将**重新生成的 `public/parser/`** 与修改一起提交。Pages 直接使用这份运行时，不会因为改了 C# 自动重编。部署前在桌面 Chrome / Edge 中实际导入新旧录像，并检查导出再导入工程能否正常回放。
+
+自托管时，如果服务器另发 `Content-Security-Policy` 响应头，请同步在该响应头的 `connect-src` 中加入 `https://api.deadlock-api.com`，使查询符合网页和服务器的两层策略。
 
 ## 反馈与许可
 

@@ -80,6 +80,13 @@ try {
         if (healer != null && healed != null && e.HealAmount > 0)
             Event("heal", "player_healed", new { amount = e.HealAmount, abilityId = e.AbilityidHealingSource }, healer.Id, healed.Id, healer.Team);
     };
+    demo.UserMessageEvents.ChatMsg += e => {
+        var text = e.Text?.Trim();
+        if (string.IsNullOrEmpty(text)) return;
+        var actor = e.PlayerSlot >= 0 ? Resolve(e.PlayerSlot + 1) : null;
+        var laneColor = e.LaneColor == CMsgLaneColor.KElaneColorInvalid ? null : e.LaneColor.ToString();
+        Event("chat", "ChatMsg", new { text, allChat = e.AllChat, playerSlot = e.PlayerSlot, laneColor }, actor?.Id, team: actor?.Team);
+    };
     demo.UserMessageEvents.BossKilled += e => {
         var killed = new CHandle<CBaseEntity, DeadlockDemoParser>(e.EntityKilled).Get(demo);
         var killer = new CHandle<CBaseEntity, DeadlockDemoParser>(e.EntityKiller).Get(demo);
@@ -165,7 +172,7 @@ try {
     stream.Position = 0;
     var hash = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
     var metadata = new {
-        schemaVersion = 1, parserVersion = "demofile-net-0.44.1+deadlock-review.7", rulesVersion = 1,
+        schemaVersion = 1, parserVersion = "demofile-net-0.44.1+deadlock-review.8", rulesVersion = 1,
         source = new { fileName = Path.GetFileName(path), bytes = stream.Length, sha256 = hash },
         matchId = rules?.MatchID.Value.ToString(), build = demo.FileHeader?.BuildNum,
         protocol = demo.FileHeader?.NetworkProtocol, map = demo.FileHeader?.MapName, mapVersion = $"build-{demo.FileHeader?.BuildNum}",
@@ -174,7 +181,7 @@ try {
         bounds, frames = frameCount, events = eventSequence, decodeErrors = demo.DecodeErrorCount, parseSeconds = sw.Elapsed.TotalSeconds,
         positionInBoundsRatio = originTotal == 0 ? 0 : (double)originInBounds / originTotal,
         positionCoverage = originTotal == 0 ? 0 : (double)originValid / originTotal,
-        capabilities = new { positions = originValid > 0, economy = frameCount > 0, kills = rawCounts.GetValueOrDefault("kill") > 0, damage = rawCounts.GetValueOrDefault("damage") > 0, abilities = true, abilityClock = true, items = true, healing = true, resources = true, resourceAttribution = false, visibility = false },
+        capabilities = new { positions = originValid > 0, economy = frameCount > 0, kills = rawCounts.GetValueOrDefault("kill") > 0, damage = rawCounts.GetValueOrDefault("damage") > 0, abilities = true, abilityClock = true, items = true, healing = true, chat = true, resources = true, resourceAttribution = false, visibility = false },
         rawCounts, entityClasses = seenClasses.OrderByDescending(p => p.Value).ToDictionary(p => p.Key, p => p.Value),
         quality = new { status = "parsed", humanVerified = false, notes = new[] { "严格模式完整解析；尚需与游戏内录像人工核对。", "实体移除只表示停止观测，不自动判定被领取或击杀。", "资源领取者和永久增益数值缺少直接证据时保留未知。", "坐标按 demo 边界投影；可选参考底图不代表精确匹配录像版本，也不表示玩家视野。", "目前仅针对 build 10932 做过样本验证，其他版本须检查坐标及数据语义。" } }
     };

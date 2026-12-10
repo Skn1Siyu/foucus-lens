@@ -6,9 +6,17 @@ export async function pack(db,metadata,anonymized=false){const manifest={format:
 export function anonymizeStore(store){
 const players=store.players(),aliases=new Map(players.map((p,i)=>[p.id,`player-${i+1}`]));
 const remap=v=>typeof v==='string'?[...aliases].reduce((text,[old,next])=>text.replaceAll(old,next),v):Array.isArray(v)?v.map(remap):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,remap(x)])):v;
-store.db.exec('BEGIN');try{for(const table of ['players','frames','events','entity_updates','annotations'])for(const row of store.db.prepare(`SELECT rowid AS _rowid,payload FROM ${table}`).all()){
+store.db.exec('BEGIN');try{
+store.db.exec("DELETE FROM events WHERE kind='chat'");
+const removedChat=store.db.prepare('SELECT changes() AS count').get().count;
+for(const table of ['players','frames','events','entity_updates','annotations'])for(const row of store.db.prepare(`SELECT rowid AS _rowid,payload FROM ${table}`).all()){
 const p=remap(JSON.parse(row.payload));if(table==='players'){p.name=`玩家 ${players.findIndex(x=>aliases.get(x.id)===p.id)+1}`;p.steamId='';}if(table==='annotations'){p.text='';if(p.override){p.override.note='';p.override.title='人工标记片段';}}
 store.db.prepare(`UPDATE ${table} SET payload=? WHERE rowid=?`).run(JSON.stringify(p),row._rowid);
 }for(const table of ['players','events','annotations'])for(const row of store.db.prepare(`SELECT rowid AS _rowid,id FROM ${table}`).all())store.db.prepare(`UPDATE ${table} SET id=? WHERE rowid=?`).run(remap(row.id),row._rowid);
 for(const row of store.db.prepare('SELECT key,value FROM meta').all())store.set(row.key,remap(JSON.parse(row.value)));
-const meta=store.get('metadata');meta.source={bytes:meta.source.bytes,anonymized:true};delete meta.download;store.set('metadata',meta);store.db.exec('COMMIT;VACUUM');}catch(e){store.db.exec('ROLLBACK');throw e;}}
+const meta=store.get('metadata');meta.source={bytes:meta.source?.bytes,anonymized:true};delete meta.download;
+meta.capabilities={...(meta.capabilities||{}),chat:false};
+delete meta.rawCounts?.chat;
+if(Number.isFinite(meta.events))meta.events=Math.max(0,meta.events-removedChat);
+store.set('metadata',meta);store.db.exec('COMMIT');}catch(e){store.db.exec('ROLLBACK');throw e;}
+store.db.exec('VACUUM');}

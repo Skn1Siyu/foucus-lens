@@ -19,7 +19,8 @@ function harness(fail = () => false, catalog = sources) {
   const images = [], reloads = [], delays = [], revoked = [];
   let active = 0, peak = 0, nextBlob = 0;
   const canvasContext = {
-    beginPath(){}, arc(){}, clip(){}, fillRect(){},
+    beginPath(){}, arc(){}, clip(){}, fillRect(){}, save(){}, restore(){},
+    translate(){}, rotate(){}, stroke(){}, moveTo(){}, lineTo(){},
     drawImage(_source,...dimensions){assert.ok(dimensions.every(Number.isFinite));},
   };
   const globals = {

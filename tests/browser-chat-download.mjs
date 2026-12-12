@@ -102,7 +102,7 @@ try {
   }
 
   await page.goto(baseURL);
-  await expect(page.getByText(/WEB 0\.2\.0/)).toBeVisible();
+  await expect(page.getByText(/WEB 0\.8\.1/)).toBeVisible();
   await button('获取录像直链').click();
   const lookup = page.getByRole('region', {name: '获取录像直链'});
   await expect(lookup).toBeVisible();

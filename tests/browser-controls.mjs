@@ -12,7 +12,8 @@ let values=await page.locator('.encounter-card').evaluateAll(nodes=>nodes.map(n=
 await page.getByRole('button',{name:'恢复时间排序',exact:true}).click();
 await page.getByRole('slider',{name:'录像时间'}).fill('599.9375');await page.waitForTimeout(1000);
 const canvas=page.locator('.map-host canvas');
-await expect(canvas).toBeInViewport({ratio:1});
+// The WebGL backing store rounds fractional grid widths to whole pixels.
+await expect(canvas).toBeInViewport({ratio:0.999});
 await expect(page.locator('.map-stamp')).toHaveCount(0);
 const initialMap=await canvas.boundingBox();
 await page.getByRole('button',{name:'全员详情'}).click();

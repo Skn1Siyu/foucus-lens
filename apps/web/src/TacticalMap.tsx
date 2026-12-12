@@ -14,18 +14,17 @@ import type {DrawingSurface,MapTransform} from './MapDrawing';
 
 export const heroName=(id:number)=>(heroes as Record<string,{name:string}>)[id]?.name||`英雄 ${id}`;
 const categoryColors:Record<string,number>={boss:0xf5cd72,reward:0x9ce9d1,urn:0xb9e9df,rift:0x9cdfe6,neutral:0xb3c5b7,vending:0xe4d8b5,buff:0xe1b9ef,breakable:0x9fb8a9,pickup:0xddce8e};
-type Props={matchKey:string;events:GameEvent[];players:PlayerState[];roster:Player[];entities:Entity[];frames:Frame[];time:number;bounds:{min:number[];max:number[]};build:number;selected:string;onSelect:(id:string)=>void;layers:string[];trail:boolean;height:string;follow:boolean};
+type Props={matchKey:string;events:GameEvent[];players:PlayerState[];roster:Player[];entities:Entity[];frames:Frame[];time:number;bounds:{min:number[];max:number[]};build:number;selected:string;onSelect:(id:string)=>void;layers:string[];trail:boolean;height:string;follow:boolean;showIds:boolean;showLanes:boolean;showShops:boolean};
 const mapHeroIds=({roster,players}:Pick<Props,'roster'|'players'>)=>new Set([...roster,...players].map(p=>p.heroId));
 
 export default function TacticalMap(props:Props) {
  const [background,setBackground]=useState(props.build===10932?'surface':'none');
- const [showIds,setShowIds]=useState(false),[showLanes,setShowLanes]=useState(true),[showShops,setShowShops]=useState(true);
  const [error,setError]=useState(''),[zoom,setZoom]=useState(1),[ready,setReady]=useState(false);
  const host=useRef<HTMLDivElement>(null),camera=useRef({x:0,y:0,scale:1});
  const drawing=useRef<DrawingSurface>({canvas:null,revision:0}),transform=useRef<MapTransform>({x:0,y:0,size:0,scale:1});
  const loadMissingPortraits=useRef<((ids:Set<number>)=>void)|null>(null);
- const current=useRef({...props,background,showIds,showLanes,showShops});
- current.current={...props,background,showIds,showLanes,showShops};
+ const current=useRef({...props,background});
+ current.current={...props,background};
  useEffect(()=>{setBackground(props.build===10932?'surface':'none');camera.current={x:0,y:0,scale:1};setZoom(1);},[props.build]);
  useEffect(()=>{loadMissingPortraits.current?.(mapHeroIds(props));},[props.roster,props.players]);
  useEffect(()=>{
@@ -64,12 +63,13 @@ export default function TacticalMap(props:Props) {
    const playerNodes=new Map<string,{node:Container;base:Graphics;portrait:Sprite;status:Graphics;fallback:Text;label:Text}>(),resourceNodes=new Map<string,Sprite>();
    const curves=features.lanes.map(lane=>({color:lane.color,segments:laneCurves(lane)}));
    let drag:{x:number;y:number;cx:number;cy:number}|null=null,moved=false;
+   const mapSize=()=>Math.max(1,Math.min(app.screen.width,app.screen.height)-36);
    const project=(p:number[],size:number)=>{const {bounds}=current.current;return [(p[0]-bounds.min[0])/(bounds.max[0]-bounds.min[0])*size,(bounds.max[1]-p[1])/(bounds.max[1]-bounds.min[1])*size];};
    const heightVisible=(position:number[])=>{const s=current.current,z=s.players.find(p=>p.id===s.selected)?.position?.[2];return s.height==='all'||z==null||Math.abs(position[2]-z)<Number(s.height);};
    const down=(e:PointerEvent)=>{drag={x:e.clientX,y:e.clientY,cx:camera.current.x,cy:camera.current.y};moved=false;app.canvas.setPointerCapture(e.pointerId);};
    const move=(e:PointerEvent)=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)moved=true;camera.current.x=drag.cx+dx;camera.current.y=drag.cy+dy;}};
    const up=(e:PointerEvent)=>{
-    if(drag&&!moved){const box=app.canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top,size=Math.min(app.screen.width,app.screen.height)-66,cam=camera.current;
+    if(drag&&!moved){const box=app.canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top,size=mapSize(),cam=camera.current;
      let best='',distance=16*cam.scale*playerDisplayScale(cam.scale);
      const ordered=[...current.current.players].sort((a,b)=>Number(a.id===current.current.selected)-Number(b.id===current.current.selected)).reverse();
      for(const p of ordered){if(!p.position||!heightVisible(p.position))continue;const pos=project(p.position,size),d=Math.hypot(x-(pos[0]*cam.scale+world.x),y-(pos[1]*cam.scale+world.y));if(d<distance){distance=d;best=p.id;}}
@@ -79,8 +79,16 @@ export default function TacticalMap(props:Props) {
    const cancel=()=>{drag=null;};
    const wheel=(e:WheelEvent)=>{e.preventDefault();const cam=camera.current,old=cam.scale,scale=Math.min(5,Math.max(.7,old*Math.exp(-e.deltaY*.001))),box=app.canvas.getBoundingClientRect(),dx=e.clientX-box.left-app.screen.width/2,dy=e.clientY-box.top-app.screen.height/2;cam.x=dx-(dx-cam.x)*scale/old;cam.y=dy-(dy-cam.y)*scale/old;cam.scale=scale;setZoom(scale);};
    app.canvas.addEventListener('pointerdown',down);app.canvas.addEventListener('pointermove',move);app.canvas.addEventListener('pointerup',up);app.canvas.addEventListener('pointercancel',cancel);app.canvas.addEventListener('wheel',wheel,{passive:false});
+   // Pixi's window resize listener misses layout changes when the sidebars collapse.
+   const viewport=new ResizeObserver(()=>{
+    const before=mapSize();
+    app.resize();
+    const ratio=mapSize()/before;
+    camera.current.x*=ratio;camera.current.y*=ratio;
+   });
+   viewport.observe(host.current!);
    app.ticker.add(()=>{
-    const s=current.current,size=Math.min(app.screen.width,app.screen.height)-66,cam=camera.current,xy=(p:number[])=>project(p,size);
+    const s=current.current,size=mapSize(),cam=camera.current,xy=(p:number[])=>project(p,size);
     if(s.follow){const p=s.players.find(p=>p.id===s.selected);if(p?.position){const [x,y]=xy(p.position);cam.x=(size/2-x)*cam.scale;cam.y=(size/2-y)*cam.scale;}}
     world.scale.set(cam.scale);world.position.set((app.screen.width-size*cam.scale)/2+cam.x,(app.screen.height-size*cam.scale)/2+cam.y);
     transform.current={x:world.x,y:world.y,size,scale:cam.scale};
@@ -91,7 +99,7 @@ export default function TacticalMap(props:Props) {
      drawingSprite.width=drawingSprite.height=size;
     }
     const rect=mapRect(s.bounds,size);mapLayer.children.forEach((child,i)=>{child.visible=i===['surface','tunnels','rat'].indexOf(s.background);child.position.set(rect.x,rect.y);child.width=rect.width;child.height=rect.height;});
-    grid.clear();if(s.background==='none'){grid.rect(0,0,size,size).fill({color:0x14251f,alpha:.65}).stroke({color:0x4c6454,width:1});for(let i=1;i<12;i++)grid.moveTo(size*i/12,0).lineTo(size*i/12,size).moveTo(0,size*i/12).lineTo(size,size*i/12).stroke({color:0x46604d,width:.5,alpha:.3});}
+    grid.clear();if(s.background==='none'){grid.rect(0,0,size,size).fill({color:0x21201d,alpha:.65}).stroke({color:0x9f8352,width:1});for(let i=1;i<12;i++)grid.moveTo(size*i/12,0).lineTo(size*i/12,size).moveTo(0,size*i/12).lineTo(size,size*i/12).stroke({color:0x7e7058,width:.5,alpha:.3});}
     lanes.clear();if(s.showLanes)for(const lane of curves){for(const segment of lane.segments){const [a,b,c,d]=segment.map(xy);lanes.moveTo(a[0],a[1]).bezierCurveTo(b[0],b[1],c[0],c[1],d[0],d[1]);}lanes.stroke({color:0x101a15,width:4.5,alpha:.8});for(const segment of lane.segments){const [a,b,c,d]=segment.map(xy);lanes.moveTo(a[0],a[1]).bezierCurveTo(b[0],b[1],c[0],c[1],d[0],d[1]);}lanes.stroke({color:lane.color,width:1.8,alpha:.87});}
     const active=new Set<string>();
     const marker=(id:string,key:string,position:number[],diameter:number,tint:number,alpha=1)=>{
@@ -115,14 +123,9 @@ export default function TacticalMap(props:Props) {
     }
     const chosen=playerNodes.get(s.selected);if(chosen)playerLayer.setChildIndex(chosen.node,playerLayer.children.length-1);
    });
-   cleanup=()=>{app.canvas.removeEventListener('pointerdown',down);app.canvas.removeEventListener('pointermove',move);app.canvas.removeEventListener('pointerup',up);app.canvas.removeEventListener('pointercancel',cancel);app.canvas.removeEventListener('wheel',wheel);dispose();};
+   cleanup=()=>{viewport.disconnect();app.canvas.removeEventListener('pointerdown',down);app.canvas.removeEventListener('pointermove',move);app.canvas.removeEventListener('pointerup',up);app.canvas.removeEventListener('pointercancel',cancel);app.canvas.removeEventListener('wheel',wheel);dispose();};
   })().catch(e=>{if(!gone)setError(`地图渲染失败：${e.message}`);});
   return()=>{gone=true;loadMissingPortraits.current=null;cleanup();};
  },[]);
- return <><div className="map-shell"><div className="map-host" ref={host} data-testid="tactical-map" data-ready={ready}/>
-  {error&&<div className="map-error" role="alert">
-   <span>{error}</span>
-   <button type="button" onClick={()=>setError('')} onKeyDown={e=>{if(e.code==='Space')e.stopPropagation();}} aria-label="关闭地图提示">关闭</button>
-  </div>}
-  <MapDrawing key={props.matchKey} surface={drawing} transform={transform} ready={ready}/><KillFeed events={props.events} roster={props.roster} time={props.time}/><div className="map-stamp">TACTICAL REPLAY <span>↑ +Y · {background==='none'?'坐标网格':'游戏小地图参考底图'}</span></div><div className="map-controls"><label>底图 <select aria-label="地图底图" value={background} onChange={e=>setBackground(e.target.value)}><option value="surface">地表</option><option value="tunnels">中层隧道</option><option value="rat">底层隧道</option><option value="none">仅坐标网格</option></select></label><button onClick={()=>{camera.current={x:0,y:0,scale:1};setZoom(1);}}>重置视角</button><span>{zoom.toFixed(1)}× · 拖动 / 滚轮缩放</span></div>{background!=='none'&&<div className="map-attribution">Valve · Deadlock API / 参考底图 · 版本待核对</div>}</div><div className="map-display-controls"><label><input type="checkbox" checked={showIds} onChange={e=>setShowIds(e.target.checked)}/>显示玩家 ID</label><label><input type="checkbox" checked={showLanes} onChange={e=>setShowLanes(e.target.checked)}/>显示三路线条</label><label title="参考地图中的固定商店位置，不表示可购买状态"><input type="checkbox" checked={showShops} onChange={e=>setShowShops(e.target.checked)}/>商店参考点</label></div></>;
+ return <><div className="map-shell"><div className="map-host" ref={host} data-testid="tactical-map" data-ready={ready}/>{error&&<div className="map-error" role="alert"><span>{error}</span><button type="button" onClick={()=>setError('')} onKeyDown={e=>{if(e.code==='Space')e.stopPropagation();}} aria-label="关闭地图提示">关闭</button></div>}<MapDrawing key={props.matchKey} surface={drawing} transform={transform} ready={ready}/><KillFeed events={props.events} roster={props.roster} time={props.time}/><div className="map-controls"><label>底图 <select aria-label="地图底图" value={background} onChange={e=>setBackground(e.target.value)}><option value="surface">地表</option><option value="tunnels">中层隧道</option><option value="rat">底层隧道</option><option value="none">仅坐标网格</option></select></label><div><span>{zoom.toFixed(1)}×</span><button title="拖动平移 · 滚轮缩放" onClick={()=>{camera.current={x:0,y:0,scale:1};setZoom(1);}}>重置视角</button></div></div>{background!=='none'&&<div className="map-attribution">Valve · Deadlock API / 参考底图 · 版本待核对</div>}</div></>;
 }

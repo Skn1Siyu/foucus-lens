@@ -1,7 +1,7 @@
 export const config = /*json-start*/{
   "mainAssemblyName": "Deadlock.Parser.dll",
   "resources": {
-    "hash": "sha256-s3/vdmV7Z0fRkHq7no6X2eSJd5zq00Cfr1wRYofQPGI=",
+    "hash": "sha256-lGf+X7YD9ygrNz1ex/E3mKsF3qDRHhRtOlubFa5HPuA=",
     "jsModuleNative": [
       {
         "name": "dotnet.native.js"
@@ -56,17 +56,17 @@ export const config = /*json-start*/{
       {
         "virtualPath": "Deadlock.Parser.wasm",
         "name": "Deadlock.Parser.wasm",
-        "hash": "sha256-aG5Eyya7qhO7hDG/v+CxIBOzPo3XELVsSfdE2XgztBc="
+        "hash": "sha256-FDgzJhiG4X0CjiuuGiJEOqxuPaBdHswOc4EfnzeyuCo="
       },
       {
         "virtualPath": "DemoFile.wasm",
         "name": "DemoFile.wasm",
-        "hash": "sha256-5beIKRALg5i1XbQqsQpbYR7ieZdApzWm7vf4bKfhkFc="
+        "hash": "sha256-RrRvkKFH+fNFgzHUuL6uWJ08sXFfigFvCbd1JyRpXDY="
       },
       {
         "virtualPath": "DemoFile.Game.Deadlock.wasm",
         "name": "DemoFile.Game.Deadlock.wasm",
-        "hash": "sha256-LCyCCdc2RXbItgOoVtVov34rTG7LjgwZKcVRmh1XB9g="
+        "hash": "sha256-0WgjyqrsVta2SMj9ZIaOzU4q4PdT9pxLXCBXuyAACUg="
       },
       {
         "virtualPath": "Google.Protobuf.wasm",

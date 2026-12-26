@@ -62419,7 +62419,7 @@ internal sealed partial class DeadlockDecoderSet : DecoderSet
 
     public override bool TryGetDecoderByName(string className, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor), NotNullWhen(true)] out Type? classType, [NotNullWhen(true)] out SendNodeDecoder<object>? decoder)
     {
-        switch (className)
+        switch (HolidayEntities.BaseClass(className))
         {
         case "AbilityResource_t":
         {
@@ -78619,7 +78619,7 @@ internal sealed partial class DeadlockDecoderSet : DecoderSet
 
 internal static class DeadlockEntityFactories
 {
-    public static readonly IReadOnlyDictionary<string, EntityFactory<DeadlockDemoParser>> All = new Dictionary<string, EntityFactory<DeadlockDemoParser>>
+    public static readonly IReadOnlyDictionary<string, EntityFactory<DeadlockDemoParser>> All = HolidayEntities.Register(new Dictionary<string, EntityFactory<DeadlockDemoParser>>
     {
         {"CAbility_Drifter_BloodBlast", (context, decoder) => new CAbility_Drifter_BloodBlast(context, decoder)},
         {"CAbility_Drifter_Darkness", (context, decoder) => new CAbility_Drifter_Darkness(context, decoder)},
@@ -79540,5 +79540,5 @@ internal static class DeadlockEntityFactories
         {"CTriggerVolume", (context, decoder) => new CTriggerVolume(context, decoder)},
         {"CWaterBullet", (context, decoder) => new CWaterBullet(context, decoder)},
         {"CWorld", (context, decoder) => new CWorld(context, decoder)},
-    };
+    });
 }

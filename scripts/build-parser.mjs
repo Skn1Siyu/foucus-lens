@@ -1,5 +1,5 @@
 import {spawnSync} from 'node:child_process';
-import {resolve,join} from 'node:path';
+import {resolve,join,basename} from 'node:path';
 import {cpSync,existsSync,mkdirSync,rmSync} from 'node:fs';
 const root=resolve(import.meta.dirname,'..');
 const local=join(root,'.tools/dotnet/dotnet');
@@ -9,5 +9,5 @@ const result=spawnSync(dotnet,['publish','parser/browser/FocusLens.Browser.cspro
 if(result.status!==0)process.exit(result.status??1);
 const bundle=join(root,'parser/browser/bin/Release/net10.0/browser-wasm/AppBundle');
 if(!existsSync(bundle))throw new Error('Missing browser AppBundle');
-const target=join(root,'public/parser');rmSync(target,{recursive:true,force:true});mkdirSync(target,{recursive:true});cpSync(bundle,target,{recursive:true});
+const target=join(root,'public/parser');rmSync(target,{recursive:true,force:true});mkdirSync(target,{recursive:true});cpSync(bundle,target,{recursive:true,filter:path=>!path.endsWith('.map')&&basename(path)!=='.stamp'});
 console.log('Browser parser copied to public/parser');

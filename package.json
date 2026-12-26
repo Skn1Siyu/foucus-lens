@@ -1,9 +1,10 @@
 {
   "name": "focus-lens-web",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "npm run licenses",
     "dev": "vite --host 127.0.0.1",
     "build": "npm run licenses && tsc --noEmit && vite build && npm run audit:public",
     "build:parser": "node scripts/build-parser.mjs",

@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {chromium, expect} from '@playwright/test';
 import initSql from 'sql.js';
 import {SqlAdapter} from '../core/sql-adapter.mjs';
 import {ReviewStore} from '../core/store.mjs';
 import {anonymizeStore, pack} from '../core/web-package.mjs';
 
-// Start node scripts/serve.mjs after building. Optionally set CHAT_DEMO_FILE to a local demo with both public and team messages.
+// Optionally set CHAT_DEMO_FILE to a local demo with both public and team messages.
+const {version} = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const baseURL = process.env.REVIEW_URL || 'http://127.0.0.1:4180/';
 const origin = new URL(baseURL).origin;
+// Synthetic ID and salt are used only by the mocked lookup.
 const id = '9876543210';
 const apiURL = `https://api.deadlock-api.com/v1/matches/${id}/salts`;
 const valveURL = `http://replay433.valve.net/1422450/${id}_111222333.dem.bz2`;
@@ -67,12 +70,12 @@ try {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], {origin});
   const page = await context.newPage();
   const external = [];
-  const uploads = [];
-  const pageErrors = [];
-  page.on('pageerror', error => pageErrors.push(error.message));
+  let uploads = 0;
+  let pageErrors = 0;
+  page.on('pageerror', () => { pageErrors++; });
   page.on('request', request => {
-    if (!['GET', 'HEAD'].includes(request.method()) || request.postData() !== null) uploads.push(request.url());
-    if (!request.url().startsWith(origin + '/') && !/^(blob:|data:)/.test(request.url())) external.push(request.url());
+    if (!['GET', 'HEAD'].includes(request.method()) || request.postData() !== null) uploads++;
+    if (!request.url().startsWith(origin + '/') && !/^(blob:|data:)/.test(request.url())) external.push(request.url() === apiURL ? apiURL : 'unexpected origin');
   });
   let status = 200;
   let response = {match_id: Number(id), cluster_id: 433, demo_url: valveURL};
@@ -109,7 +112,7 @@ try {
   }
 
   await page.goto(baseURL);
-  await expect(page.getByText(/WEB 0\.8\.1/)).toBeVisible();
+  await expect(page.locator('.web-privacy')).toContainText(`WEB ${version} ·`);
   await button('获取录像直链').click();
   const lookup = page.getByRole('region', {name: '获取录像直链'});
   await expect(lookup).toBeVisible();
@@ -210,8 +213,8 @@ try {
   await button('收起').click();
   await expect(chat).toBeVisible();
   assert.deepEqual(external, [apiURL, apiURL, apiURL]);
-  assert.deepEqual(uploads, []);
-  assert.deepEqual(pageErrors, []);
+  assert.equal(uploads, 0);
+  assert.equal(pageErrors, 0);
   console.log('Chat filters, seeking, legacy and anonymous states, Valve link lookup, clipboard, HTTP errors, and request privacy passed.');
 } finally {
   await browser.close();

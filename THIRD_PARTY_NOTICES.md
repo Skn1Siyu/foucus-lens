@@ -1,6 +1,6 @@
 # Focus Lens Web 第三方说明
 
-本项目代码采用 MIT，见 LICENSE。Skn1Siyu 的项目署名与第三方版权分开保留；本项目不代表 Valve、Steam、demofile-net 或其他第三方的官方产品。
+本项目代码采用 MIT，见 LICENSE。本项目不代表 Valve、Steam、demofile-net 或其他第三方的官方产品。
 
 ## 解析器与浏览器运行时
 
@@ -23,8 +23,8 @@ Web 版没有打包 Electron、better-sqlite3、Steam 登录或录像下载代�
 
 - 地图：assets/map-source.json，参考 https://deadlock.wiki/Cursed_Apple 。
 - 战术图标与英雄头像：assets/tactical/sources.json。
-- 技能：assets/abilities/catalog.json；装备：assets/items/catalog.json。
-- 聚焦透镜页头及应用图标：assets/branding/sources.json，原始装备 ID 2142980412，包含缩放派生版本。
+- 技能：assets/abilities/catalog.json；装备：assets/items/catalog.json。圣诞装备英文名来自 Valve 游戏本地化文件，中文为项目暂译。
+- 聚焦透镜页头及应用图标：assets/items/2142980412.png，与 public/focus-lens.png 使用相同原图。
 - Buff 配色与去除中心圆点的派生 SVG：assets/tactical/buff-colors.json 与 sources.json，保留修改说明和原始/派生哈希。
 - 英雄 ID / 名称等元数据来源 SteamDatabase/GameTracking-Deadlock 跟踪的 Valve 游戏文件；仅作实体标识，不代表对所有游戏版本兼容。
 
@@ -32,6 +32,6 @@ Web 版没有打包 Electron、better-sqlite3、Steam 登录或录像下载代�
 
 ## 发布内容与隐私
 
-网页没有上传、云下载、Steam 登录或遥测功能；录像与笔记由用户浏览器本地处理。用户主动公开的署名为“Deadlock 游戏 QQ 群 1062198581”。该署名不替代任何第三方许可，不要求使用者加群，也不限制 MIT 所授予的复制、修改、再分发等权利。
+网页在浏览器内处理录像和笔记。不提供录像上传、云解析、Steam 登录或遥测。用户主动查询直链时，浏览器将对局 ID 发送至社区接口，下载时直接访问 Valve 服务器。
 
-开发用录像、测试截图、对局工程、日志、SDK、数据库与凭据均不应提交或部署。reports/ 保留为本地验收资料并整体忽略。测试中的 Private Nick / private note 等为虚构夹具。许可证中的第三方作者名、公开邮箱和上游构建路径属于必要归属或上游内容，不应误删为本项目个人信息。
+录像、原始聊天、工程、笔记、数据库、调试报告和凭据均不应提交或部署。示例测试使用合成数据。公开截图须先匿名化并人工检查。

@@ -8,6 +8,12 @@
 
 *截图使用匿名工程，玩家昵称已替换。*
 
+## 0.9.0 · 圣诞装备
+
+支持[经纪商的 67 件圣诞装备](https://steamcommunity.com/games/1422450/announcements/detail/675140507765047884?l=schinese)及 2 个衍生状态。点击英雄头像或展开「全员详情」，青色分隔线右侧为节日装备。悬停可查看中文暂译、英文原名和阶级。修复部分圣诞录像遇到新实体时解析中断的问题。
+
+已保存装备 ID 的工程可直接显示新图标。此前解析失败，或旧工程缺少装备快照时，请重新导入原始 `.dem`。先备份旧工程，笔记不会自动迁移。
+
 ## 使用方法
 
 1. 在 Deadlock 的对局历史里下载录像，或在网页版点「获取录像直链」，输入数字对局 ID 后点「查询直链」。从 Valve 下载后先解压得到 `.dem`。已有 Focus Lens 桌面版导出的 `.dlreview` 工程也可以直接打开。
@@ -55,9 +61,15 @@ Valve 已删除的录像无法恢复。刚结束的对局可以稍后重试，�
 
 自托管时，如果服务器另发 `Content-Security-Policy` 响应头，请同步在该响应头的 `connect-src` 中加入 `https://api.deadlock-api.com`，使查询符合网页和服务器的两层策略。
 
+## 本地验证与发布
+
+使用 Node.js 22.16 或更新版本。运行 `npm ci`、`npm test`、`npm run build` 后，执行 `npm run preview` 在本机预览。另开终端设置 `REVIEW_FILE` 指向本机录像后运行 `npm run test:browser`。如需验证满装备栏，可同时设置 `HOLIDAY_SEEK` 为一名玩家持有 12 件常规装备和 4 件节日装备时的录像秒数。测试输出保存在忽略的 `reports/` 目录。
+
+主分支通过测试和公开文件检查后自动部署到 Pages。提交前检查 `git diff --cached`，勿提交录像、真实对局样本、个人目录、凭据或测试截图。Windows 安装包和校验文件单独发布至 Releases。
+
 ## 反馈与许可
 
-欢迎在 [GitHub Issues][issues] 反馈，或加入 QQ 群 **1062198581** 交流。作者：**Skn1Siyu**。
+欢迎在 [GitHub Issues][issues] 反馈。请隐藏玩家信息、聊天、录像直链和本机路径。
 
 项目代码采用 [MIT 许可](LICENSE)，第三方组件和游戏素材见[第三方说明](THIRD_PARTY_NOTICES.md)。
 

@@ -1,4 +1,6 @@
 import{chromium,expect}from'@playwright/test';import{writeFileSync}from'node:fs';import{resolve}from'node:path';
+const demoFile=process.env.DEMO_FILE || process.env.REVIEW_FILE;
+if(!demoFile || !/\.dem$/i.test(demoFile))throw new Error('Set DEMO_FILE to a local .dem fixture for the cancellation test.');
 const browser=await chromium.launch({channel:process.env.REVIEW_CHANNEL||'chrome',headless:true});const context=await browser.newContext({viewport:{width:1510,height:1050},acceptDownloads:true});const page=await context.newPage();
 const requests=[];page.on('request',r=>requests.push({url:r.url(),method:r.method()}));
 const root=resolve(import.meta.dirname,'..');
@@ -35,8 +37,8 @@ await page.getByRole('button',{name:'资源',exact:true}).click();await expect(p
 await page.getByRole('button',{name:'质量',exact:true}).click();const anonymousDownload=page.waitForEvent('download',{timeout:120000});await page.getByRole('button',{name:'匿名工程',exact:true}).click();await(await anonymousDownload).saveAs(root+'/reports/browser-anonymous.dlreview');
 // Failed imports and cancellation retain the currently opened match and its persisted notes.
 await choose({name:'broken.dem',mimeType:'application/octet-stream',buffer:Buffer.from('not a demo')});await expect(page.locator('.banner.error')).toContainText('文件不是完整的 Source 2 demo');await expect(page.locator('.player-row')).toHaveCount(12);
-await page.locator('.banner.error').getByRole('button',{name:'关闭',exact:true}).click();await choose(process.env.DEMO_FILE||resolve(root,'reports/fixture.dem'));await expect(page.getByRole('button',{name:'取消任务',exact:true})).toBeVisible();await page.getByRole('button',{name:'取消任务',exact:true}).click();await expect(page.locator('.banner.error')).toContainText('解析已取消，原有档案保留',{timeout:60000});await expect(page.locator('.player-row')).toHaveCount(12);
+await page.locator('.banner.error').getByRole('button',{name:'关闭',exact:true}).click();await choose(demoFile);await expect(page.getByRole('button',{name:'取消任务',exact:true})).toBeVisible();await page.getByRole('button',{name:'取消任务',exact:true}).click();await expect(page.locator('.banner.error')).toContainText('解析已取消，原有档案保留',{timeout:60000});await expect(page.locator('.player-row')).toHaveCount(12);
 await page.getByRole('button',{name:'笔记',exact:true}).click();await expect(page.getByText('Web 浏览器本地验收',{exact:true})).toBeVisible();
 if(requests.some(r=>!['GET','HEAD'].includes(r.method)||!r.url.startsWith('http://127.0.0.1:4180/')))throw new Error('Unexpected network activity');
 writeFileSync(root+'/reports/browser-controls.json',JSON.stringify({sort:'passed',drawingControls:'passed',resourceLegend:'passed',anonymousExport:'passed',invalidDemo:'passed',cancelPreservesMatch:'passed',persistedNotes:'passed',uploadRequests:0,externalRequests:0},null,2));
-}catch(e){console.log((await page.locator('body').innerText()).slice(-6000));throw e;}finally{await browser.close();}
+}finally{await browser.close();}

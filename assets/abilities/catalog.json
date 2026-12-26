@@ -2621,11 +2621,39 @@
       "passive": false,
       "baseCharges": "0",
       "sha256": "31aa87b964ca0747a370ebad8fa460fb74003c5d546d75d965ae08ec26ba8b3a"
+    },
+    "2565763509": {
+      "id": 2565763509,
+      "className": "ability_werewolf_frenzy",
+      "name": "Go For The Throat",
+      "image": "https://assets-bucket.deadlock-api.com/assets-api-res/images/abilities/werewolf/werewolf_bite.png",
+      "passive": false,
+      "baseCharges": "0",
+      "sha256": "8797c47c9dafb3ed383929772c7db841fb678e1bb2a20afd06860756264cbabc"
+    },
+    "4009459244": {
+      "id": 4009459244,
+      "className": "ability_werewolf_maulingleap",
+      "name": "Mauling Leap",
+      "image": "https://assets-bucket.deadlock-api.com/assets-api-res/images/abilities/werewolf/werewolf_wolfforward.png",
+      "passive": false,
+      "baseCharges": "0",
+      "sha256": "8ed0535a8574b8d94f0b9d98096ffbd74d62644be697f2d1e884cdbb32705330"
+    },
+    "3117047651": {
+      "id": 3117047651,
+      "className": "ability_werewolf_cripplingslash",
+      "name": "Tail Whack",
+      "image": "https://assets-bucket.deadlock-api.com/assets-api-res/images/abilities/werewolf/werewolf_tailwhack.png",
+      "passive": false,
+      "baseCharges": "0",
+      "sha256": "71ca5324ada8dffca10d98952d7091e28bca71258d40e1779dcf9b68acec0227"
     }
   },
   "sources": [
     "https://api.deadlock-api.com/v1/assets/heroes",
-    "https://api.deadlock-api.com/v1/assets/items"
+    "https://api.deadlock-api.com/v1/assets/items",
+    "https://api.deadlock-api.com/v1/assets/items?language=english"
   ],
   "license": "Game artwork belongs to Valve. See THIRD_PARTY_NOTICES.md."
 }

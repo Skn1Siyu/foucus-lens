@@ -168,6 +168,12 @@ h1 span{font:12px -apple-system,sans-serif;letter-spacing:1px;color:var(--muted)
 .ability-bar{min-height:52px}
 .item-bar{margin-top:4px;padding-top:8px;min-height:40px;gap:4px;justify-items:center}
 .item-icon{width:100%;max-width:29px;max-height:29px}
+/* Keep the Broker's four gifts beside the twelve shop slots in two rows. */
+.item-bar.with-gifts{grid-template-columns:minmax(0,3fr) minmax(0,1fr);justify-items:stretch;column-gap:5px}
+.regular-items,.broker-items{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-content:start;justify-items:center;gap:inherit;column-gap:2px}
+.broker-items{grid-template-columns:repeat(2,minmax(0,1fr));position:relative}
+.broker-items::before{content:"";position:absolute;left:-3px;top:0;bottom:0;width:1px;background:var(--teal)}
+.broker-items .item-icon{border-color:var(--teal);border-radius:26%}
 .item-bar>small{font-size:11px}
 .map-display-controls{display:grid;grid-template-columns:auto auto;gap:10px 5px;font-size:12px;padding:10px;color:#dbcdb6}
 .map-options{display:contents}

@@ -4,15 +4,25 @@ import {abilityStatus,recentKills} from '../../../core/combat.mjs';
 import catalog from '../../../assets/abilities/catalog.json';
 import itemCatalog from '../../../assets/items/catalog.json';
 const itemSources=import.meta.glob('../../../assets/items/*.png',{eager:true,query:'?url',import:'default'}) as Record<string,string>;
-const itemsById=itemCatalog.items as Record<string,{id:number;name:string;item_slot_type:string;item_tier:number}>;
+type Item = {id:number; name:string; item_slot_type:string; item_tier:number; season?:string; name_en?:string};
+const itemsById=itemCatalog.items as Record<string,Item>;
+function itemIcon(id:number,index:number){
+ const item=itemsById[id],src=itemSources[`../../../assets/items/${id}.png`];
+ const name=item?.name||`未知装备 #${id}`;
+ const label=[name,item?.name_en,item?.season==='christmas'?'圣诞装备':null,item?.item_tier?`${item.item_tier} 阶`:null].filter(Boolean).join(' · ');
+ return <span key={`${id}-${index}`} className={`item-icon item-${item?.item_slot_type||'unknown'}`} data-item-id={id} title={label}>
+  {src?<img src={src} alt={name}/>:<span aria-label={name}>?</span>}
+ </span>;
+}
 export function ItemBar({items}:{items?:number[]}){
  if(!items)return <span className="item-bar item-unknown" aria-label="装备状态未知">装备未知 · 请重新导入 demo</span>;
- return <span className="item-bar" aria-label="实时装备">{items.length?items.map((id,index)=>{
-  const item=itemsById[id],src=itemSources[`../../../assets/items/${id}.png`],name=item?.name||`未知装备 #${id}`;
-  return <span key={`${id}-${index}`} className={`item-icon item-${item?.item_slot_type||'unknown'}`} data-item-id={id} title={`${name}${item?.item_tier?` · ${item.item_tier} 阶`:''}`}>
-   {src?<img src={src} alt={name}/>:<span aria-label={name}>?</span>}
-  </span>;
- }):<small>尚未购买装备</small>}</span>;
+ const regular:number[]=[],gifts:number[]=[];
+ for(const id of items)(itemsById[id]?.season==='christmas'?gifts:regular).push(id);
+ return <span className={gifts.length?'item-bar with-gifts':'item-bar'} aria-label="实时装备">
+  {gifts.length?<><span className="regular-items">{regular.map(itemIcon)}</span>
+    <span className="broker-items" role="group" aria-label="圣诞装备">{gifts.map(itemIcon)}</span></>
+    :regular.length?regular.map(itemIcon):<small>尚未购买装备</small>}
+ </span>;
 }
 const sources=import.meta.glob('../../../assets/abilities/*.png',{eager:true,query:'?url',import:'default'}) as Record<string,string>;
 type Definition={id:number;name:string;passive:boolean;baseCharges:string|number;image?:string|null};

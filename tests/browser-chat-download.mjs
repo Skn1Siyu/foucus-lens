@@ -113,6 +113,7 @@ try {
 
   await page.goto(baseURL);
   await expect(page.locator('.web-privacy')).toContainText(`WEB ${version} ·`);
+  await expect(page.locator('.author-credit strong')).toHaveText(/^Deadlock 游戏 QQ\s群 1062198581$/);
   await button('获取录像直链').click();
   const lookup = page.getByRole('region', {name: '获取录像直链'});
   await expect(lookup).toBeVisible();

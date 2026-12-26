@@ -28,7 +28,7 @@ const rules = [
   ['local home path', /(?:\/(?:Users|home)\/[\w.@-]+\/|[A-Za-z]:\\+Users\\+[^\\\s]+\\+)/i],
   ['Steam user ID', /7656119\d{10}/],
   ['replay download URL', /\/1422450\/\d+_\d+\.dem/i],
-  ['personal contact', /QQ\s*群\s*[：:]?\s*\d{5,}/i],
+  ['personal contact', /QQ\s*群\s*[：:]?\s*(?:\*\*|`)?\d{5,}/i],
   ['private key', /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/],
   ['GitHub token', /(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})/],
   ['AWS access key', /(?:AKIA|ASIA)[A-Z0-9]{16}/],
@@ -37,6 +37,10 @@ function check(scope, file, bytes) {
   if (forbidden.test(file)) problems.push(`${scope}: forbidden file ${file}`);
   if (bytes.length > 95 * 1024 ** 2) problems.push(`${scope}: file too large ${file}`);
   const texts = [bytes.toString('utf8')];
+  // The maintainer publishes this one game group on the home page and in the README.
+  const invitation = scope === 'site' ? /^assets\/index-[\w-]+\.js$/.test(file)
+    : file === 'README.md' || file === 'apps/web/src/App.tsx';
+  if (invitation) texts[0] = texts[0].replace(/Deadlock 游戏 QQ\s群 1062198581(?!\d)/g, '');
   if (/\.wasm$/i.test(file)) {
     // .NET stores string literals as UTF-16 and their offsets need not be even.
     texts.push(bytes.toString('utf16le'), bytes.toString('utf16le', 1));

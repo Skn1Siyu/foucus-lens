@@ -4,6 +4,8 @@
 
 **[打开 Focus Lens 网页版][web]** · 电脑端 Chrome / Edge · **[Windows 桌面版下载][releases]**
 
+欢迎加入 **Deadlock 游戏 QQ 群 1062198581**，找队友、聊出装、一起复盘。
+
 ![Focus Lens 复盘界面：上方显示双方阵容，中间是战术地图，左侧是英雄档案，右侧是团战列表](.github/media/review.png)
 
 *截图使用匿名工程，玩家昵称已替换。*
